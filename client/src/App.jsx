@@ -2,6 +2,7 @@
 import { useState } from "react";
 import axios from "axios";
 import toast, { Toaster } from "react-hot-toast";
+import FarmerDashboard from "./components/FarmerDashboard";
 import {
   Sprout,
   Eye,
@@ -108,7 +109,20 @@ export default function App() {
     toast.success("Logged out successfully.");
   };
 
+ 
+
   if (user) {
+     if (user) {
+  return (
+    <FarmerDashboard
+      user={user}
+      onLogout={() => {
+        sessionStorage.removeItem("agrosmart_token");
+        setUser(null);
+      }}
+    />
+  );
+}
     return (
       <div className="min-h-screen bg-agro-50 flex items-center justify-center p-5">
         <Toaster position="top-right" />

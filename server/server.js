@@ -6,6 +6,9 @@ import morgan from "morgan";
 import dotenv from "dotenv";
 import pool from "./config/db.js";
 import authRoutes from "./routes/authRoutes.js";
+import farmRoutes from "./routes/farmRoutes.js";
+import cropRoutes from "./routes/cropRoutes.js";
+import activityRoutes from "./routes/activityRoutes.js";
 dotenv.config();
 
 const app = express();
@@ -44,6 +47,9 @@ app.get("/api/test-db", async (req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
+app.use("/api/farms", farmRoutes);
+app.use("/api/crops", cropRoutes);
+app.use("/api/activities", activityRoutes);
 const PORT = process.env.PORT || 5000;
 
 app.listen(PORT, () => {
