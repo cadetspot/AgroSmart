@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
 import FarmRegistration from "./FarmRegistration";
 import CropManagement from "./CropManagement";
 import FarmingActivities from "./FarmingActivities";
+import ProductManagement from "./ProductManagement";
 import {
   LayoutDashboard,
   Sprout,
@@ -34,6 +35,7 @@ const navigation = [
   { name: "My Products", icon: Package },
   { name: "Orders", icon: ClipboardList },
   { name: "Farming Activities", icon: ClipboardList },
+  { name: "My Prooducts", icon: Package},
 ];
 
 const stats = [
@@ -97,6 +99,14 @@ useEffect(() => {
         fetchFarms();
         setActivePage("Dashboard");
       }}
+    />
+  );
+}
+
+if (activePage === "My Products") {
+  return (
+    <ProductManagement
+    onBack={()  => setActivePage("Dashboard")}
     />
   );
 }

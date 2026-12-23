@@ -9,6 +9,7 @@ import authRoutes from "./routes/authRoutes.js";
 import farmRoutes from "./routes/farmRoutes.js";
 import cropRoutes from "./routes/cropRoutes.js";
 import activityRoutes from "./routes/activityRoutes.js";
+import productRoutes from "./routes/productRoutes.js";
 dotenv.config();
 
 const app = express();
@@ -50,6 +51,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/farms", farmRoutes);
 app.use("/api/crops", cropRoutes);
 app.use("/api/activities", activityRoutes);
+app.use("/api/products", productRoutes);
 const PORT = process.env.PORT || 5000;
 
 app.listen(PORT, () => {
