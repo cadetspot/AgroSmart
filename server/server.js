@@ -10,6 +10,8 @@ import farmRoutes from "./routes/farmRoutes.js";
 import cropRoutes from "./routes/cropRoutes.js";
 import activityRoutes from "./routes/activityRoutes.js";
 import productRoutes from "./routes/productRoutes.js";
+import marketplaceRoutes from "./routes/marketplaceRoutes.js";
+import orderRoutes from "./routes/orderRoutes.js";
 dotenv.config();
 
 const app = express();
@@ -52,6 +54,8 @@ app.use("/api/farms", farmRoutes);
 app.use("/api/crops", cropRoutes);
 app.use("/api/activities", activityRoutes);
 app.use("/api/products", productRoutes);
+app.use("/api/marketplace", marketplaceRoutes);
+app.use("/api/orders", orderRoutes);
 const PORT = process.env.PORT || 5000;
 
 app.listen(PORT, () => {

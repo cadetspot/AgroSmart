@@ -3,6 +3,7 @@ import { useState } from "react";
 import axios from "axios";
 import toast, { Toaster } from "react-hot-toast";
 import FarmerDashboard from "./components/FarmerDashboard";
+import BuyerDashboard from "./components/BuyerDashboard";
 import {
   Sprout,
   Eye,
@@ -109,59 +110,50 @@ export default function App() {
     toast.success("Logged out successfully.");
   };
 
- 
+ if (user) {
+  const userRoles = Array.isArray(user.roles) ? user.roles : [];
 
-  if (user) {
-     if (user) {
-  return (
-    <FarmerDashboard
-      user={user}
-      onLogout={() => {
-        sessionStorage.removeItem("agrosmart_token");
-        setUser(null);
-      }}
-    />
-  );
-}
+  if (userRoles.includes("farmer")) {
     return (
-      <div className="min-h-screen bg-agro-50 flex items-center justify-center p-5">
-        <Toaster position="top-right" />
-        <div className="bg-white max-w-lg w-full rounded-3xl shadow-xl p-8 text-center">
-          <div className="mx-auto w-16 h-16 rounded-2xl bg-agro-100 flex items-center justify-center">
-            <Sprout size={34} className="text-agro-700" />
-          </div>
-
-          <h1 className="text-2xl font-bold text-gray-900 mt-5">
-            Welcome, {user.fullName}!
-          </h1>
-
-          <p className="text-gray-500 mt-2">
-            You are successfully logged in to AgroSmart.
-          </p>
-
-          <div className="bg-agro-50 rounded-xl p-4 mt-6 text-left">
-            <p className="text-sm text-gray-500">Account email</p>
-            <p className="font-semibold">{user.email}</p>
-            <p className="text-sm text-gray-500 mt-3">Account roles</p>
-            <p className="font-semibold capitalize">
-              {user.roles.join(", ")}
-            </p>
-          </div>
-
-          <p className="text-sm text-agro-700 mt-5">
-            Authentication successful. Your dashboard is our next milestone.
-          </p>
-
-          <button
-            onClick={logout}
-            className="w-full mt-6 bg-agro-700 hover:bg-agro-800 text-white py-3 rounded-xl font-semibold"
-          >
-            Sign out
-          </button>
-        </div>
-      </div>
+      <FarmerDashboard
+        user={user}
+        onLogout={logout}
+      />
     );
   }
+
+  if (userRoles.includes("buyer")) {
+    return (
+      <BuyerDashboard
+        user={user}
+        onLogout={logout}
+      />
+    );
+  }
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-agro-50 p-5">
+      <div className="bg-white p-8 rounded-2xl shadow-lg text-center max-w-md w-full">
+        <Sprout size={40} className="mx-auto text-agro-700" />
+
+        <h2 className="text-2xl font-bold mt-4">
+          Welcome, {user.fullName}!
+        </h2>
+
+        <p className="text-gray-500 mt-2">
+          Your dashboard for this account type is coming soon.
+        </p>
+
+        <button
+          onClick={logout}
+          className="mt-6 bg-agro-700 text-white px-6 py-3 rounded-xl"
+        >
+          Sign out
+        </button>
+      </div>
+    </div>
+  );
+}
 
   return (
     <div className="min-h-screen bg-gray-50 flex">
