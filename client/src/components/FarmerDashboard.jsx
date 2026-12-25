@@ -35,7 +35,6 @@ const navigation = [
   { name: "My Products", icon: Package },
   { name: "Orders", icon: ClipboardList },
   { name: "Farming Activities", icon: ClipboardList },
-  { name: "My Prooducts", icon: Package},
 ];
 
 const stats = [

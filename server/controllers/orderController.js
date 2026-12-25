@@ -232,4 +232,224 @@ export const getMyOrders = async (req, res) => {
   }
 };
 
- 
+
+export const getSellerOrders = async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT
+         o.id,
+         o.order_number,
+         o.total_amount,
+         o.status,
+         o.delivery_address,
+         o.created_at,
+
+         buyer.full_name AS buyer_name,
+         buyer.phone AS buyer_phone,
+
+         COALESCE(
+           json_agg(
+             json_build_object(
+               'order_item_id', oi.id,
+               'listing_id', l.id,
+               'product_name', p.product_name,
+               'quantity', oi.quantity,
+               'unit_price', oi.unit_price,
+               'subtotal', oi.subtotal,
+               'unit', p.unit
+             )
+             ORDER BY oi.id
+           ) FILTER (WHERE oi.id IS NOT NULL),
+           '[]'::json
+         ) AS items
+
+       FROM orders o
+
+       JOIN users buyer
+         ON o.buyer_id = buyer.id
+
+       JOIN order_items oi
+         ON o.id = oi.order_id
+
+       JOIN listings l
+         ON oi.listing_id = l.id
+
+       JOIN products p
+         ON l.product_id = p.id
+
+       WHERE l.seller_id = $1
+
+       GROUP BY o.id, buyer.full_name, buyer.phone
+
+       ORDER BY o.created_at DESC`,
+      [req.user.id]
+    );
+
+    res.status(200).json({
+      success: true,
+      orders: result.rows,
+    });
+
+  } catch (error) {
+    console.error("Get seller orders error:", error);
+
+    res.status(500).json({
+      message: "Failed to retrieve incoming orders.",
+    });
+  }
+};
+
+
+
+export const updateSellerOrderStatus = async (req, res) => {
+  const client = await pool.connect();
+  let transactionStarted = false;
+
+  try {
+    const orderId = Number(req.params.orderId);
+    const status = req.body?.status?.trim().toLowerCase();
+
+    const allowedStatuses = [
+      "confirmed",
+      "processing",
+      "completed",
+      "cancelled",
+    ];
+
+    if (!Number.isInteger(orderId) || orderId <= 0) {
+      return res.status(400).json({
+        message: "Invalid order ID.",
+      });
+    }
+
+    if (!allowedStatuses.includes(status)) {
+      return res.status(400).json({
+        message: "Invalid order status.",
+      });
+    }
+
+    await client.query("BEGIN");
+    transactionStarted = true;
+
+    // Lock the order while processing the update.
+    const orderResult = await client.query(
+      `SELECT id, status
+       FROM orders
+       WHERE id = $1
+       FOR UPDATE`,
+      [orderId]
+    );
+
+    if (orderResult.rows.length === 0) {
+      await client.query("ROLLBACK");
+      transactionStarted = false;
+
+      return res.status(404).json({
+        message: "Order not found.",
+      });
+    }
+
+    const order = orderResult.rows[0];
+    const currentStatus = order.status.toLowerCase();
+
+    // Retrieve and lock all listings belonging to this order.
+    const itemsResult = await client.query(
+      `SELECT
+         oi.id AS order_item_id,
+         oi.quantity,
+         l.id AS listing_id,
+         l.seller_id
+       FROM order_items oi
+       JOIN listings l ON oi.listing_id = l.id
+       WHERE oi.order_id = $1
+       ORDER BY l.id
+       FOR UPDATE OF l`,
+      [orderId]
+    );
+
+    const items = itemsResult.rows;
+
+    // Only the seller of every item can update the whole order.
+    if (
+      items.length === 0 ||
+      items.some(
+        (item) => String(item.seller_id) !== String(req.user.id)
+      )
+    ) {
+      await client.query("ROLLBACK");
+      transactionStarted = false;
+
+      return res.status(403).json({
+        message: "You are not authorized to update this order.",
+      });
+    }
+
+    // Validate the status transition.
+    const validTransition =
+      (currentStatus === "pending" &&
+        ["confirmed", "cancelled"].includes(status)) ||
+      (currentStatus === "confirmed" &&
+        ["processing", "cancelled"].includes(status)) ||
+      (currentStatus === "processing" &&
+        status === "completed");
+
+    if (!validTransition) {
+      await client.query("ROLLBACK");
+      transactionStarted = false;
+
+      return res.status(400).json({
+        message: `Cannot change order from ${currentStatus} to ${status}.`,
+      });
+    }
+
+    // Restore stock when a cancellable order is cancelled.
+    if (status === "cancelled") {
+      for (const item of items) {
+        await client.query(
+          `UPDATE listings
+           SET quantity_available = quantity_available + $1,
+               status = 'active',
+               updated_at = CURRENT_TIMESTAMP
+           WHERE id = $2`,
+          [item.quantity, item.listing_id]
+        );
+      }
+    }
+
+    const updatedOrder = await client.query(
+      `UPDATE orders
+       SET status = $1
+       WHERE id = $2
+       RETURNING *`,
+      [status, orderId]
+    );
+
+    await client.query("COMMIT");
+    transactionStarted = false;
+
+    res.status(200).json({
+      success: true,
+      message:
+        status === "cancelled"
+          ? "Order cancelled and product stock restored."
+          : `Order status updated to ${status}.`,
+      order: updatedOrder.rows[0],
+    });
+
+ } catch (error) {
+    if (transactionStarted) {
+      await client.query("ROLLBACK");
+    }
+
+    console.error("ORDER STATUS ERROR:", error.message);
+    console.error(error.stack);
+
+    res.status(500).json({
+      message: "Failed to update order status.",
+      error: error.message,
+    });
+
+  } finally {
+    client.release();
+  }
+};
