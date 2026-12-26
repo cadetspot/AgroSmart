@@ -6,12 +6,15 @@ import FarmRegistration from "./FarmRegistration";
 import CropManagement from "./CropManagement";
 import FarmingActivities from "./FarmingActivities";
 import ProductManagement from "./ProductManagement";
+import SellerOrders from "./SellerOrders";
+import FarmerOrders from "./FarmerOrders";
 import {
   LayoutDashboard,
   Sprout,
   Tractor,
   Package,
   ShoppingCart,
+  ShoppingBag,
   ClipboardList,
   Bell,
   Settings,
@@ -35,6 +38,7 @@ const navigation = [
   { name: "My Products", icon: Package },
   { name: "Orders", icon: ClipboardList },
   { name: "Farming Activities", icon: ClipboardList },
+  { name: "Incoming Orders", icon: ShoppingBag },
 ];
 
 const stats = [
@@ -121,6 +125,22 @@ if (activePage === "Farming Activities") {
 if (activePage === "Crop Management") {
   return (
     <CropManagement
+      onBack={() => setActivePage("Dashboard")}
+    />
+  );
+}
+
+if (activePage === "Incoming Orders") {
+  return (
+    <SellerOrders
+      onBack={() => setActivePage("Dashboard")}
+    />
+  );
+}
+
+if (activePage === "Orders") {
+  return (
+    <FarmerOrders
       onBack={() => setActivePage("Dashboard")}
     />
   );
@@ -417,7 +437,7 @@ if (activePage === "My Farms") {
                     { label: "Register a new farm", icon: MapPin },
                     { label: "Add a crop", icon: Leaf },
                     { label: "List a product", icon: Package },
-                    { label: "View orders", icon: ShoppingCart },
+                    { label: "Incoming Orders", icon: ShoppingBag },
                   ].map((action) => {
                     const Icon = action.icon;
                     return (
