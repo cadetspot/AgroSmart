@@ -8,6 +8,7 @@ import FarmingActivities from "./FarmingActivities";
 import ProductManagement from "./ProductManagement";
 import SellerOrders from "./SellerOrders";
 import FarmerOrders from "./FarmerOrders";
+import DeliveryManagement from "./DeliveryManagement";
 import {
   LayoutDashboard,
   Sprout,
@@ -28,6 +29,7 @@ import {
   ArrowUpRight,
   CalendarDays,
   Plus,
+  Truck,
 } from "lucide-react";
 
 const navigation = [
@@ -39,8 +41,8 @@ const navigation = [
   { name: "Orders", icon: ClipboardList },
   { name: "Farming Activities", icon: ClipboardList },
   { name: "Incoming Orders", icon: ShoppingBag },
+  { name: "Delivery Management", icon: Truck },
 ];
-
 const stats = [
   { title: "Total Farms", value: "03", change: "Registered farms", icon: Tractor },
   { title: "Active Crops", value: "08", change: "Across your farms", icon: Sprout },
@@ -141,6 +143,14 @@ if (activePage === "Incoming Orders") {
 if (activePage === "Orders") {
   return (
     <FarmerOrders
+      onBack={() => setActivePage("Dashboard")}
+    />
+  );
+}
+
+if (activePage === "Delivery Management") {
+  return (
+    <DeliveryManagement
       onBack={() => setActivePage("Dashboard")}
     />
   );
@@ -352,7 +362,7 @@ if (activePage === "My Farms") {
             </div>
 
             {/* Weather banner */}
-            <section className="mb-7 overflow-hidden rounded-2xl bg-gradient-to-r from-green-800 to-green-600 p-6 text-white shadow-sm">
+            <section className="mb-7 overflow-hidden rounded-2xl bg-linear-to-r from-green-800 to-green-600 p-6 text-white shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-5">
                 <div>
                   <p className="text-sm text-green-100">Agricultural overview</p>

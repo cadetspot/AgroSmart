@@ -9,10 +9,12 @@ import {
   LogOut,
   Menu,
   X,
+  CreditCard,
 } from "lucide-react";
 
 import Marketplace from "./Marketplace";
 import MyOrders from "./MyOrders";
+import MyPayments from "./MyPayments";
 
 export default function BuyerDashboard({ user, onLogout }) {
   const [activePage, setActivePage] = useState("Marketplace");
@@ -23,6 +25,7 @@ export default function BuyerDashboard({ user, onLogout }) {
     { name: "Marketplace", icon: ShoppingBasket },
     { name: "My Orders", icon: ShoppingCart },
     { name: "My Profile", icon: User },
+    { name: "Payments", icon: CreditCard },
   ];
 
   return (
@@ -112,6 +115,10 @@ export default function BuyerDashboard({ user, onLogout }) {
 
         {activePage === "My Orders" && (
           <MyOrders/>
+        )}
+
+        {activePage === "Payments" && (
+          <MyPayments/>
         )}
 
         {activePage === "Dashboard" && (
