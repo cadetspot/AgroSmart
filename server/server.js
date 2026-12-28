@@ -15,6 +15,7 @@ import orderRoutes from "./routes/orderRoutes.js";
 import sellerOrderRoutes from "./routes/sellerOrderRoutes.js";
 import paymentRoutes from "./routes/paymentRoutes.js";
 import deliveryRoutes from "./routes/deliveryRoutes.js";
+import transporterRoutes from "./routes/transporterRoutes.js";
 dotenv.config();
 
 const app = express();
@@ -62,6 +63,7 @@ app.use("/api/orders", orderRoutes);
 app.use("/api/seller/orders", sellerOrderRoutes);
 app.use("/api/payments", paymentRoutes);
 app.use("/api/deliveries", deliveryRoutes);
+app.use("/api/transporter", transporterRoutes);
 const PORT = process.env.PORT || 5000;
 
 app.listen(PORT, () => {

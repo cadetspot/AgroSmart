@@ -119,3 +119,111 @@ export const getFarmerDeliveries = async (req, res) => {
     });
   }
 };
+
+
+// Get all registered transporters
+export const getAvailableTransporters = async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT
+         tp.id AS transporter_id,
+         tp.user_id,
+         tp.company_name,
+         tp.vehicle_type,
+         tp.registration_number,
+         u.full_name,
+         u.phone,
+         u.email
+       FROM transporter_profiles tp
+       JOIN users u ON u.id = tp.user_id
+       WHERE u.is_active = true
+       ORDER BY tp.company_name ASC`
+    );
+
+    res.json({
+      success: true,
+      transporters: result.rows
+    });
+
+  } catch (error) {
+    console.error("Get transporters error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to retrieve transporters."
+    });
+  }
+};
+
+
+// Assign a transporter to a delivery
+export const assignTransporter = async (req, res) => {
+  try {
+    const { deliveryId } = req.params;
+    const { transporterId } = req.body;
+
+    if (!transporterId) {
+      return res.status(400).json({
+        success: false,
+        message: "Please select a transporter."
+      });
+    }
+
+    // Confirm that the transporter exists
+    const transporter = await pool.query(
+      `SELECT id
+       FROM transporter_profiles
+       WHERE id = $1`,
+      [transporterId]
+    );
+
+    if (transporter.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: "Transporter not found."
+      });
+    }
+
+    // Assign only if the delivery belongs to this farmer
+    // and has not already been assigned
+    const result = await pool.query(
+      `UPDATE deliveries d
+       SET transporter_id = $1,
+           delivery_status = 'assigned'
+       WHERE d.id = $2
+         AND d.transporter_id IS NULL
+         AND d.delivery_status = 'pending'
+         AND EXISTS (
+           SELECT 1
+           FROM orders o
+           JOIN order_items oi ON oi.order_id = o.id
+           JOIN listings l ON l.id = oi.listing_id
+           WHERE o.id = d.order_id
+             AND l.seller_id = $3
+         )
+       RETURNING d.*`,
+      [transporterId, deliveryId, req.user.id]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(409).json({
+        success: false,
+        message: "Delivery not found, already assigned, or not available for assignment."
+      });
+    }
+
+    res.json({
+      success: true,
+      message: "Transporter assigned successfully.",
+      delivery: result.rows[0]
+    });
+
+  } catch (error) {
+    console.error("Assign transporter error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to assign transporter."
+    });
+  }
+};

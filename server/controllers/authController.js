@@ -20,7 +20,9 @@ export const register = async (req, res) => {
         role,
         businessName,
         vehicleType,
-        organizationName
+        organizationName,
+        companyName,
+        registrationNumber
     } = req.body;
 
     if (!fullName || !email || !phone || !password || !role) {
@@ -46,6 +48,18 @@ export const register = async (req, res) => {
             message: "Business name is required for suppliers."
         });
     }
+
+    if (role === "transporter") {
+    if (
+        !companyName?.trim() ||
+        !vehicleType?.trim() ||
+        !registrationNumber?.trim()
+    ) {
+        return res.status(400).json({
+            message: "Company name, vehicle type and registration number are required for transporters."
+        });
+    }
+}
 
     const client = await pool.connect();
 
@@ -128,13 +142,18 @@ export const register = async (req, res) => {
         }
 
         if (role === "transporter") {
-            await client.query(
-                `INSERT INTO transporter_profiles
-                 (user_id, vehicle_type)
-                 VALUES ($1, $2)`,
-                [user.id, vehicleType || null]
-            );
-        }
+    await client.query(
+        `INSERT INTO transporter_profiles
+         (user_id, company_name, vehicle_type, registration_number)
+         VALUES ($1, $2, $3, $4)`,
+        [
+            user.id,
+            companyName.trim(),
+            vehicleType.trim(),
+            registrationNumber.trim().toUpperCase()
+        ]
+    );
+}
 
         await client.query("COMMIT");
 

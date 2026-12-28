@@ -4,6 +4,7 @@ import axios from "axios";
 import toast, { Toaster } from "react-hot-toast";
 import FarmerDashboard from "./components/FarmerDashboard";
 import BuyerDashboard from "./components/BuyerDashboard";
+import TransporterDashboard from "./components/TransporterDashboard";
 import {
   Sprout,
   Eye,
@@ -41,8 +42,10 @@ export default function App() {
     role: "farmer",
     businessName: "",
     organizationName: "",
-    vehicleType: ""
-  });
+    vehicleType: "",
+    companyName: "",
+    registrationNumber: ""
+});
 
   const isRegister = mode === "register";
 
@@ -130,6 +133,15 @@ export default function App() {
       />
     );
   }
+
+  if (userRoles.includes("transporter")) {
+  return (
+    <TransporterDashboard
+      user={user}
+      onLogout={logout}
+    />
+  );
+}
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-agro-50 p-5">
@@ -351,20 +363,51 @@ export default function App() {
                   </div>
                 )}
 
-                {form.role === "transporter" && (
-                  <div>
-                    <label className="block text-sm font-medium mb-2">
-                      Vehicle type (optional)
-                    </label>
-                    <input
-                      name="vehicleType"
-                      value={form.vehicleType}
-                      onChange={updateForm}
-                      placeholder="e.g. Pickup, Truck"
-                      className="w-full border border-gray-200 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-agro-500"
-                    />
-                  </div>
-                )}
+            {form.role === "transporter" && (
+  <>
+    <div>
+      <label className="block text-sm font-medium mb-2">
+        Company Name
+      </label>
+      <input
+        name="companyName"
+        value={form.companyName}
+        onChange={updateForm}
+        required
+        placeholder="Enter transport company name"
+        className="w-full border border-gray-200 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-agro-500"
+      />
+    </div>
+
+    <div>
+      <label className="block text-sm font-medium mb-2">
+        Vehicle Type
+      </label>
+      <input
+        name="vehicleType"
+        value={form.vehicleType}
+        onChange={updateForm}
+        required
+        placeholder="e.g. Pickup, Truck, Lorry"
+        className="w-full border border-gray-200 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-agro-500"
+      />
+    </div>
+
+    <div>
+      <label className="block text-sm font-medium mb-2">
+        Vehicle Registration Number
+      </label>
+      <input
+        name="registrationNumber"
+        value={form.registrationNumber}
+        onChange={updateForm}
+        required
+        placeholder="e.g. KDA 123A"
+        className="w-full border border-gray-200 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-agro-500"
+      />
+    </div>
+  </>
+)}
               </>
             )}
 
@@ -436,3 +479,5 @@ export default function App() {
     </div>
   );
 }
+
+
