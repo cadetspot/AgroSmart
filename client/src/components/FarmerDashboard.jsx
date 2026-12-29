@@ -9,6 +9,7 @@ import ProductManagement from "./ProductManagement";
 import SellerOrders from "./SellerOrders";
 import FarmerOrders from "./FarmerOrders";
 import DeliveryManagement from "./DeliveryManagement";
+import Marketplace from "./Marketplace";
 import {
   LayoutDashboard,
   Sprout,
@@ -112,6 +113,14 @@ if (activePage === "My Products") {
   return (
     <ProductManagement
     onBack={()  => setActivePage("Dashboard")}
+    />
+  );
+}
+
+if (activePage === "Marketplace") {
+  return (
+    <Marketplace
+      onBack={() => setActivePage("Dashboard")}
     />
   );
 }

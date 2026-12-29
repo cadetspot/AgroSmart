@@ -1,4 +1,3 @@
-
 import express from "express";
 
 import {
@@ -13,7 +12,7 @@ import {
 
 const router = express.Router();
 
-router.use(authenticate, authorize("buyer"));
+router.use(authenticate, authorize("buyer", "farmer"));
 
 router.post("/", createOrder);
 router.get("/", getMyOrders);

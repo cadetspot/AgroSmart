@@ -1,6 +1,52 @@
 
 import pool from "../config/db.js";
 
+// Get confirmed orders that do not yet have deliveries
+export const getConfirmedOrdersForDelivery = async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT
+         o.id AS order_id,
+         o.order_number,
+         o.total_amount,
+         o.delivery_address,
+         o.created_at,
+         buyer.full_name AS buyer_name,
+         buyer.phone AS buyer_phone
+       FROM orders o
+       JOIN users buyer ON buyer.id = o.buyer_id
+       WHERE o.status = 'confirmed'
+         AND EXISTS (
+           SELECT 1
+           FROM order_items oi
+           JOIN listings l ON l.id = oi.listing_id
+           WHERE oi.order_id = o.id
+             AND l.seller_id = $1
+         )
+         AND NOT EXISTS (
+           SELECT 1
+           FROM deliveries d
+           WHERE d.order_id = o.id
+         )
+       ORDER BY o.created_at DESC`,
+      [req.user.id]
+    );
+
+    res.json({
+      success: true,
+      orders: result.rows
+    });
+
+  } catch (error) {
+    console.error("Get confirmed orders for delivery error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to retrieve confirmed orders."
+    });
+  }
+};
+
 // Create delivery for a confirmed order
 export const createDelivery = async (req, res) => {
   try {

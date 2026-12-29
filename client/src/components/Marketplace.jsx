@@ -16,7 +16,7 @@ import {
 
 const API = "http://localhost:5000/api";
 
-export default function Marketplace() {
+export default function Marketplace({ onBack }) {
   const [listings, setListings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -135,6 +135,14 @@ const [ordering, setOrdering] = useState(false);
   return (
     
     <div className="max-w-7xl mx-auto">
+      {onBack && (
+  <button
+    onClick={onBack}
+    className="mb-5 text-sm font-semibold text-agro-700 hover:text-agro-900"
+  >
+    ← Back to Farmer Dashboard
+  </button>
+)}
       <Toaster
   position="top-right"
   reverseOrder={false}
@@ -152,7 +160,7 @@ const [ordering, setOrdering] = useState(false);
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
         <div>
           <p className="text-agro-700 font-semibold text-sm">
-            AGROSMART BUYER PORTAL
+            AGROSMART MARKETPLACE
           </p>
 
           <h1 className="text-3xl font-bold text-gray-900 mt-2">

@@ -3,7 +3,10 @@ import express from "express";
 
 import {
   createDelivery,
-  getFarmerDeliveries
+  getFarmerDeliveries,
+   getAvailableTransporters,
+  assignTransporter,
+  getConfirmedOrdersForDelivery
 } from "../controllers/deliveryController.js";
 
 import {
@@ -11,10 +14,6 @@ import {
   authorize
 } from "../middleware/authMiddleware.js";
 
-import {
-  getAvailableTransporters,
-  assignTransporter
-} from "../controllers/deliveryController.js";
 
 const router = express.Router();
 
@@ -25,5 +24,6 @@ router.post("/", createDelivery);
 router.get("/", getFarmerDeliveries);
 router.get("/transporters", getAvailableTransporters);
 router.patch("/:deliveryId/assign", assignTransporter);
+router.get("/confirmed-orders", getConfirmedOrdersForDelivery);
 
 export default router;

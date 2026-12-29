@@ -45,6 +45,7 @@ export const getAssignedDeliveries = async (req, res) => {
 
 
 // Update delivery progress
+
 export const updateDeliveryStatus = async (req, res) => {
   try {
     const { deliveryId } = req.params;
@@ -63,7 +64,7 @@ export const updateDeliveryStatus = async (req, res) => {
       });
     }
 
-    // Verify that this delivery belongs to the logged-in transporter
+    // Verify delivery ownership
     const currentResult = await pool.query(
       `SELECT d.delivery_status
        FROM deliveries d
@@ -90,11 +91,13 @@ export const updateDeliveryStatus = async (req, res) => {
       });
     }
 
+    // Update delivery status
     const result = await pool.query(
       `UPDATE deliveries d
-       SET delivery_status = $1,
+       SET delivery_status = $1::varchar,
            delivered_at = CASE
-             WHEN $1 = 'delivered' THEN CURRENT_TIMESTAMP
+             WHEN $1::varchar = 'delivered'
+             THEN CURRENT_TIMESTAMP
              ELSE delivered_at
            END
        FROM transporter_profiles tp

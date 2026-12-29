@@ -34,21 +34,6 @@ export const createOrder = async (req, res) => {
 
     await client.query("BEGIN");
 
-    // Verify buyer profile
-    const buyer = await client.query(
-      `SELECT id
-       FROM buyer_profiles
-       WHERE user_id = $1`,
-      [buyerId]
-    );
-
-    if (buyer.rows.length === 0) {
-      await client.query("ROLLBACK");
-
-      return res.status(403).json({
-        message: "Buyer profile not found."
-      });
-    }
 
     // Lock listing to prevent simultaneous overselling
     const listingResult = await client.query(

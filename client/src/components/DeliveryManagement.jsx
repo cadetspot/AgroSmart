@@ -47,8 +47,17 @@ const formatStatus = (status) =>
   (status || "pending").replaceAll("_", " ");
 
 export default function DeliveryManagement({ onBack }) {
-  const [deliveries, setDeliveries] = useState([]);
-  const [loading, setLoading] = useState(true);
+const [deliveries, setDeliveries] = useState([]);
+const [loading, setLoading] = useState(true);
+const [transporters, setTransporters] = useState([]);
+const [selectedTransporters, setSelectedTransporters] = useState({});
+const [assigning, setAssigning] = useState(null);
+const [confirmedOrders, setConfirmedOrders] = useState([]);
+const [pickupLocations, setPickupLocations] = useState({});
+const [deliveryLocations, setDeliveryLocations] = useState({});
+const [estimatedDates, setEstimatedDates] = useState({});
+const [creatingDelivery, setCreatingDelivery] = useState(null);
+
 
   const fetchDeliveries = async () => {
     try {
@@ -76,9 +85,145 @@ export default function DeliveryManagement({ onBack }) {
     }
   };
 
-  useEffect(() => {
-    fetchDeliveries();
-  }, []);
+  const fetchConfirmedOrders = async () => {
+  try {
+    const token = sessionStorage.getItem("agrosmart_token");
+
+    const response = await axios.get(
+      `${API}/deliveries/confirmed-orders`,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+
+    setConfirmedOrders(response.data.orders || []);
+  } catch (error) {
+    toast.error(
+      error.response?.data?.message ||
+        "Failed to load confirmed orders."
+    );
+  }
+};
+
+const createDelivery = async (orderId) => {
+  const pickupLocation = pickupLocations[orderId]?.trim();
+  const order = confirmedOrders.find(
+  (item) => Number(item.order_id) === Number(orderId)
+);
+
+const deliveryLocation = (
+  deliveryLocations[orderId] ??
+  order?.delivery_address ??
+  ""
+).trim();
+
+  if (!pickupLocation || !deliveryLocation) {
+    toast.error("Enter both pickup and delivery locations.");
+    return;
+  }
+
+  try {
+    setCreatingDelivery(orderId);
+
+    const token = sessionStorage.getItem("agrosmart_token");
+
+    await axios.post(
+      `${API}/deliveries`,
+      {
+        orderId,
+        pickupLocation,
+        deliveryLocation,
+        estimatedDelivery: estimatedDates[orderId] || null,
+      },
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+
+    toast.success("Delivery created successfully!");
+
+    await fetchConfirmedOrders();
+    await fetchDeliveries();
+
+  } catch (error) {
+    toast.error(
+      error.response?.data?.message ||
+        "Failed to create delivery."
+    );
+  } finally {
+    setCreatingDelivery(null);
+  }
+};
+
+ const fetchTransporters = async () => {
+  try {
+    const token = sessionStorage.getItem("agrosmart_token");
+
+    const response = await axios.get(
+      `${API}/deliveries/transporters`,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+
+    setTransporters(response.data.transporters || []);
+  } catch (error) {
+    toast.error(
+      error.response?.data?.message ||
+        "Failed to load available transporters."
+    );
+  }
+};
+
+const assignTransporter = async (deliveryId) => {
+  const transporterId = selectedTransporters[deliveryId];
+
+  if (!transporterId) {
+    toast.error("Please select a transporter.");
+    return;
+  }
+
+  try {
+    setAssigning(deliveryId);
+
+    const token = sessionStorage.getItem("agrosmart_token");
+
+    await axios.patch(
+      `${API}/deliveries/${deliveryId}/assign`,
+      {
+        transporterId: Number(transporterId),
+      },
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+
+    toast.success("Transporter assigned successfully!");
+
+    await fetchDeliveries();
+  } catch (error) {
+    toast.error(
+      error.response?.data?.message ||
+        "Failed to assign transporter."
+    );
+  } finally {
+    setAssigning(null);
+  }
+};
+
+useEffect(() => {
+  fetchDeliveries();
+  fetchConfirmedOrders();
+  fetchTransporters();
+}, []);
 
   const counts = useMemo(() => ({
     total: deliveries.length,
@@ -203,6 +348,118 @@ export default function DeliveryManagement({ onBack }) {
 
         {/* Delivery records */}
         <div className="mb-5 flex items-center justify-between">
+          {/* Confirmed Orders Awaiting Delivery */}
+<div className="mb-10">
+  <div className="mb-5">
+    <h2 className="text-lg font-bold text-slate-900">
+      Confirmed Orders Awaiting Delivery
+    </h2>
+    <p className="mt-1 text-sm text-slate-500">
+      Create deliveries for orders confirmed by your buyers.
+    </p>
+  </div>
+
+  {confirmedOrders.length === 0 ? (
+    <div className="rounded-xl border border-slate-100 bg-white p-8 text-center">
+      <Package size={35} className="mx-auto mb-3 text-slate-300" />
+      <p className="font-semibold text-slate-700">
+        No confirmed orders awaiting delivery
+      </p>
+      <p className="mt-1 text-sm text-slate-500">
+        Newly confirmed orders will appear here.
+      </p>
+    </div>
+  ) : (
+    <div className="space-y-4">
+      {confirmedOrders.map((order) => (
+        <div
+          key={order.order_id}
+          className="rounded-xl border border-slate-100 bg-white p-5 shadow-sm"
+        >
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-xs text-slate-500">Order Number</p>
+              <h3 className="font-bold text-slate-900">
+                {order.order_number}
+              </h3>
+              <p className="mt-1 text-sm text-slate-600">
+                Buyer: {order.buyer_name}
+              </p>
+            </div>
+
+            <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-bold text-green-800">
+              Confirmed
+            </span>
+          </div>
+
+          <p className="mb-4 text-sm font-semibold text-green-700">
+            {formatMoney(order.total_amount)}
+          </p>
+
+          <div className="grid gap-4 md:grid-cols-2">
+            <input
+              type="text"
+              placeholder="Enter pickup location"
+              value={pickupLocations[order.order_id] || ""}
+              onChange={(e) =>
+                setPickupLocations((prev) => ({
+                  ...prev,
+                  [order.order_id]: e.target.value,
+                }))
+              }
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            />
+
+            <div>
+  <label className="mb-1 block text-sm font-semibold text-slate-700">
+    Delivery Location
+  </label>
+
+  <input
+    type="text"
+    placeholder="Enter buyer's delivery location"
+    value={
+      deliveryLocations[order.order_id] ??
+      order.delivery_address ??
+      ""
+    }
+    onChange={(e) =>
+      setDeliveryLocations((prev) => ({
+        ...prev,
+        [order.order_id]: e.target.value,
+      }))
+    }
+    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+  />
+</div>
+
+            <input
+              type="datetime-local"
+              value={estimatedDates[order.order_id] || ""}
+              onChange={(e) =>
+                setEstimatedDates((prev) => ({
+                  ...prev,
+                  [order.order_id]: e.target.value,
+                }))
+              }
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            />
+          </div>
+
+          <button
+            onClick={() => createDelivery(order.order_id)}
+            disabled={creatingDelivery === order.order_id}
+            className="mt-4 rounded-lg bg-green-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-green-800 disabled:opacity-50"
+          >
+            {creatingDelivery === order.order_id
+              ? "Creating Delivery..."
+              : "Create Delivery"}
+          </button>
+        </div>
+      ))}
+    </div>
+  )}
+</div>
           <div>
             <h2 className="text-lg font-bold text-slate-900">
               Delivery Records
@@ -346,11 +603,58 @@ export default function DeliveryManagement({ onBack }) {
                           Assigned Transporter
                         </p>
 
-                        <p className="mt-1 text-sm font-medium text-slate-800">
-                          {delivery.transporter_id
-                            ? `Transporter #${delivery.transporter_id}`
-                            : "Not assigned"}
-                        </p>
+                        {delivery.transporter_id ? (
+                          <p className="mt-1 text-sm font-semibold text-green-700">
+                            Transporter #{delivery.transporter_id}
+                          </p>
+                        ) : delivery.delivery_status === "pending" ? (
+                          <div className="mt-2 space-y-3">
+                            <select
+                              value={selectedTransporters[delivery.id] || ""}
+                              onChange={(e) =>
+                                setSelectedTransporters((prev) => ({
+                                  ...prev,
+                                  [delivery.id]: e.target.value,
+                                }))
+                              }
+                              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-green-600"
+                            >
+                              <option value="">Select transporter</option>
+
+                              {transporters.map((transporter) => (
+                                <option
+                                  key={transporter.transporter_id}
+                                  value={transporter.transporter_id}
+                                >
+                                  {transporter.full_name} - {transporter.company_name}
+                                </option>
+                              ))}
+                            </select>
+
+                            <button
+                              onClick={() => assignTransporter(delivery.id)}
+                              disabled={
+                                !selectedTransporters[delivery.id] ||
+                                assigning === delivery.id
+                              }
+                              className="flex w-full items-center justify-center gap-2 rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              {assigning === delivery.id
+                                ? "Assigning..."
+                                : "Assign Transporter"}
+                            </button>
+
+                            {transporters.length === 0 && (
+                              <p className="text-xs text-orange-600">
+                                No active transporters available.
+                              </p>
+                            )}
+                          </div>
+                        ) : (
+                          <p className="mt-1 text-sm text-slate-500">
+                            Not assigned
+                          </p>
+                        )}
                       </div>
 
                       <div>
