@@ -6,7 +6,12 @@ export const createOrder = async (req, res) => {
   const client = await pool.connect();
 
   try {
-    const { listingId, quantity, deliveryAddress } = req.body;
+    const { listingId,
+       quantity, 
+       deliveryAddress,
+       paymentMethod,
+       transactionReference 
+      } = req.body;
 
     const buyerId = req.user.id;
     const requestedQuantity = Number(quantity);
@@ -31,6 +36,23 @@ export const createOrder = async (req, res) => {
         message: "Delivery address must be valid."
       });
     }
+
+    const allowedPaymentMethods = ["mpesa", "bank", "cash"];
+
+if (!allowedPaymentMethods.includes(paymentMethod)) {
+  return res.status(400).json({
+    message: "Select a valid payment method."
+  });
+}
+
+if (
+  transactionReference !== undefined &&
+  typeof transactionReference !== "string"
+) {
+  return res.status(400).json({
+    message: "Transaction reference must be valid."
+  });
+}
 
     await client.query("BEGIN");
 
@@ -116,6 +138,22 @@ export const createOrder = async (req, res) => {
       ]
     );
 
+    // Create pending payment automatically
+   const paymentResult = await client.query(
+  `INSERT INTO payments
+   (order_id, payer_id, amount, payment_method,
+    transaction_reference, status)
+   VALUES ($1, $2, $3, $4, $5, 'pending')
+   RETURNING *`,
+  [
+    order.id,
+    buyerId,
+    subtotal,
+    paymentMethod,
+    transactionReference?.trim() || null
+  ]
+);
+
     // Reduce available stock
     await client.query(
       `UPDATE listings
@@ -131,12 +169,13 @@ export const createOrder = async (req, res) => {
 
     await client.query("COMMIT");
 
-    res.status(201).json({
-      success: true,
-      message: "Order placed successfully.",
-      order,
-      item: itemResult.rows[0]
-    });
+  res.status(201).json({
+  success: true,
+  message: "Order and payment recorded successfully.",
+  order,
+  item: itemResult.rows[0],
+  payment: paymentResult.rows[0]
+});
 
   } catch (error) {
     await client.query("ROLLBACK");
@@ -163,6 +202,33 @@ export const getMyOrders = async (req, res) => {
          o.status,
          o.delivery_address,
          o.created_at,
+
+         (
+  SELECT p.payment_method
+  FROM payments p
+  WHERE p.order_id = o.id
+    AND p.payer_id = o.buyer_id
+  ORDER BY p.created_at DESC, p.id DESC
+  LIMIT 1
+) AS payment_method,
+
+(
+  SELECT p.transaction_reference
+  FROM payments p
+  WHERE p.order_id = o.id
+    AND p.payer_id = o.buyer_id
+  ORDER BY p.created_at DESC, p.id DESC
+  LIMIT 1
+) AS transaction_reference,
+
+(
+  SELECT p.status
+  FROM payments p
+  WHERE p.order_id = o.id
+    AND p.payer_id = o.buyer_id
+  ORDER BY p.created_at DESC, p.id DESC
+  LIMIT 1
+) AS payment_status,
 
          COALESCE(
            json_agg(

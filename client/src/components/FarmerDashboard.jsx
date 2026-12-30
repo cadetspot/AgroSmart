@@ -10,6 +10,8 @@ import SellerOrders from "./SellerOrders";
 import FarmerOrders from "./FarmerOrders";
 import DeliveryManagement from "./DeliveryManagement";
 import Marketplace from "./Marketplace";
+import MyPayments from "./MyPayments";
+import MyOrders from "./MyOrders";
 import {
   LayoutDashboard,
   Sprout,
@@ -31,6 +33,7 @@ import {
   CalendarDays,
   Plus,
   Truck,
+  CreditCard
 } from "lucide-react";
 
 const navigation = [
@@ -38,11 +41,13 @@ const navigation = [
   { name: "My Farms", icon: Tractor },
   { name: "Crop Management", icon: Sprout },
   { name: "Marketplace", icon: ShoppingCart },
+  { name: "My Orders", icon: ClipboardList },
   { name: "My Products", icon: Package },
   { name: "Orders", icon: ClipboardList },
   { name: "Farming Activities", icon: ClipboardList },
   { name: "Incoming Orders", icon: ShoppingBag },
   { name: "Delivery Management", icon: Truck },
+  { name: "My Payments", icon: CreditCard },
 ];
 const stats = [
   { title: "Total Farms", value: "03", change: "Registered farms", icon: Tractor },
@@ -125,6 +130,14 @@ if (activePage === "Marketplace") {
   );
 }
 
+if (activePage === "My Orders") {
+  return (
+    <MyOrders
+      onBack={() => setActivePage("Dashboard")}
+    />
+  );
+}
+
 if (activePage === "Farming Activities") {
   return (
     <FarmingActivities
@@ -160,6 +173,14 @@ if (activePage === "Orders") {
 if (activePage === "Delivery Management") {
   return (
     <DeliveryManagement
+      onBack={() => setActivePage("Dashboard")}
+    />
+  );
+}
+
+if (activePage === "My Payments") {
+  return (
+    <MyPayments
       onBack={() => setActivePage("Dashboard")}
     />
   );

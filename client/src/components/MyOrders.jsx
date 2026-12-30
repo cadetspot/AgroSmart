@@ -79,6 +79,35 @@ const MyOrders = ({ onBack }) => {
     }
   };
 
+const getPaymentStatusStyle = (status) => {
+  switch (status) {
+    case "completed":
+      return "bg-green-100 text-green-700";
+
+    case "pending":
+      return "bg-yellow-100 text-yellow-700";
+
+    case "failed":
+      return "bg-red-100 text-red-700";
+
+    default:
+      return "bg-gray-100 text-gray-600";
+  }
+};
+
+const getPaymentStatusLabel = (status) => {
+  switch (status) {
+    case "completed":
+      return "Paid";
+    case "pending":
+      return "Pending";
+    case "failed":
+      return "Failed";
+    default:
+      return "Unpaid";
+  }
+};
+
   const getStatusIcon = (status) => {
     switch (status?.toLowerCase()) {
       case "completed":
@@ -334,6 +363,42 @@ const MyOrders = ({ onBack }) => {
                           <p className="text-sm text-gray-500 mt-1">
                             {order.delivery_address || "No delivery address provided"}
                           </p>
+
+                          {/* Payment Details */}
+<div className="mt-5 pt-5 border-t border-gray-100">
+  <h3 className="text-sm font-semibold text-gray-800 mb-3">
+    Payment Details
+  </h3>
+
+  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div className="space-y-1">
+      <p className="text-sm text-gray-600">
+        Method:{" "}
+        <span className="font-medium text-gray-800">
+          {order.payment_method
+            ? order.payment_method.toUpperCase()
+            : "Not recorded"}
+        </span>
+      </p>
+
+      <p className="text-sm text-gray-600">
+        Transaction Reference:{" "}
+        <span className="font-medium text-gray-800">
+          {order.transaction_reference || "N/A"}
+        </span>
+      </p>
+    </div>
+
+    <span
+      className={`inline-flex w-fit px-3 py-1 rounded-full text-xs font-semibold ${getPaymentStatusStyle(
+        order.payment_status
+      )}`}
+    >
+      {getPaymentStatusLabel(order.payment_status)}
+    </span>
+  </div>
+</div>
+
                         </div>
                       </div>
                     </div>

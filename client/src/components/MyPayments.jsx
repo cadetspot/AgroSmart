@@ -19,6 +19,10 @@ export default function MyPayments({ onBack }) {
   const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("All");
+  const [selectedOrder, setSelectedOrder] = useState(null);
+  const [paymentMethod, setPaymentMethod] = useState("mpesa");
+  const [transactionReference, setTransactionReference] = useState("");
+  const [savingPayment, setSavingPayment] = useState(false);
 
   const fetchPayments = async () => {
     try {
@@ -37,6 +41,48 @@ export default function MyPayments({ onBack }) {
       setLoading(false);
     }
   };
+
+  const recordPayment = async () => {
+  if (!selectedOrder) {
+    toast.error("Please select an order.");
+    return;
+  }
+
+  try {
+    setSavingPayment(true);
+
+    const token = sessionStorage.getItem("agrosmart_token");
+
+    await axios.post(
+      `${API}/payments`,
+      {
+        orderId: selectedOrder,
+        paymentMethod,
+        transactionReference,
+      },
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+
+    toast.success("Payment recorded successfully!");
+
+    setSelectedOrder(null);
+    setTransactionReference("");
+
+    await fetchPayments();
+
+  } catch (error) {
+    toast.error(
+      error.response?.data?.message ||
+      "Failed to record payment."
+    );
+  } finally {
+    setSavingPayment(false);
+  }
+};
 
   useEffect(() => {
     fetchPayments();
@@ -230,12 +276,87 @@ export default function MyPayments({ onBack }) {
                       {getStatusIcon(payment.status)}
                       {payment.status}
                     </span>
+                    {payment.status === "unpaid" && (
+                  <button
+                    onClick={() => {
+                      setSelectedOrder(payment.order_id);
+                      setPaymentMethod("mpesa");
+                      setTransactionReference("");
+                    }}
+                    className="rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800"
+                  >
+                    Make Payment
+                  </button>
+                )}
                   </div>
                 </div>
               ))}
             </div>
           )}
         </div>
+       {selectedOrder && (
+  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+    <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
+
+      <h2 className="mb-2 text-xl font-bold text-gray-900">
+        Make Payment
+      </h2>
+
+      <p className="mb-5 text-sm text-gray-500">
+        Select how you want to pay for order #{selectedOrder}.
+      </p>
+
+      <label className="mb-2 block text-sm font-semibold text-gray-700">
+        Payment Method
+      </label>
+
+      <select
+        value={paymentMethod}
+        onChange={(e) => setPaymentMethod(e.target.value)}
+        className="mb-4 w-full rounded-lg border border-gray-300 px-3 py-2"
+      >
+        <option value="mpesa">M-Pesa</option>
+        <option value="bank">Bank</option>
+        <option value="cash">Cash</option>
+      </select>
+
+      <label className="mb-2 block text-sm font-semibold text-gray-700">
+        Transaction Reference (optional)
+      </label>
+
+      <input
+        type="text"
+        value={transactionReference}
+        onChange={(e) => setTransactionReference(e.target.value)}
+        placeholder="Enter transaction reference"
+        className="mb-5 w-full rounded-lg border border-gray-300 px-3 py-2"
+      />
+
+      <div className="flex gap-3">
+        <button
+          onClick={() => setSelectedOrder(null)}
+          disabled={savingPayment}
+          className="flex-1 rounded-lg border border-gray-300 px-4 py-2 font-semibold text-gray-700"
+        >
+          Cancel
+        </button>
+
+        <button
+          onClick={recordPayment}
+          disabled={savingPayment}
+          className="flex-1 rounded-lg bg-green-700 px-4 py-2 font-semibold text-white hover:bg-green-800 disabled:opacity-50"
+        >
+          {savingPayment ? "Submitting..." : "Submit Payment"}
+        </button>
+      </div>
+
+      <p className="mt-4 text-xs text-gray-500">
+        This records a payment for confirmation. It does not initiate an actual M-Pesa or bank transfer.
+      </p>
+
+    </div>
+  </div>
+)} 
       </div>
     </div>
   );

@@ -23,9 +23,11 @@ export default function Marketplace({ onBack }) {
   const [category, setCategory] = useState("all");
   const [county, setCounty] = useState("all");
   const [selectedProduct, setSelectedProduct] = useState(null);
-const [orderQuantity, setOrderQuantity] = useState(1);
-const [deliveryAddress, setDeliveryAddress] = useState("");
-const [ordering, setOrdering] = useState(false);
+  const [orderQuantity, setOrderQuantity] = useState(1);
+  const [deliveryAddress, setDeliveryAddress] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState("mpesa");
+  const [transactionReference, setTransactionReference] = useState("");
+  const [ordering, setOrdering] = useState(false);
 
   
   const fetchListings = async () => {
@@ -63,11 +65,15 @@ const [ordering, setOrdering] = useState(false);
 
       const response = await axios.post(
         `${API}/orders`,
-        {
-          listingId: selectedProduct.listing_id,
-          quantity: Number(orderQuantity),
-          deliveryAddress,
-        },
+       
+      {
+        listingId: selectedProduct.listing_id,
+        quantity: Number(orderQuantity),
+        deliveryAddress,
+        paymentMethod,
+        transactionReference,
+      },
+
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -78,10 +84,11 @@ const [ordering, setOrdering] = useState(false);
       toast.success(
         `Order ${response.data.order.order_number} placed successfully!`
       );
-
-      setSelectedProduct(null);
-      setOrderQuantity(1);
-      setDeliveryAddress("");
+        setSelectedProduct(null);
+        setOrderQuantity(1);
+        setDeliveryAddress("");
+        setPaymentMethod("mpesa");
+        setTransactionReference("");
 
       await fetchListings();
 
@@ -436,6 +443,41 @@ const [ordering, setOrdering] = useState(false);
             Delivery Address
           </label>
 
+         <div>
+  <label className="block text-sm font-semibold mb-2">
+    Payment Method
+  </label>
+
+  <select
+    value={paymentMethod}
+    onChange={(e) => setPaymentMethod(e.target.value)}
+    required
+    className="w-full border border-gray-200 rounded-xl px-4 py-3 bg-white outline-none focus:ring-2 focus:ring-agro-500"
+  >
+    <option value="mpesa">M-Pesa</option>
+    <option value="bank">Bank Transfer</option>
+    <option value="cash">Cash</option>
+  </select>
+</div>
+
+<div>
+  <label className="block text-sm font-semibold mb-2">
+    Transaction Reference (Optional)
+  </label>
+
+  <input
+    type="text"
+    value={transactionReference}
+    onChange={(e) => setTransactionReference(e.target.value)}
+    placeholder="Enter M-Pesa or bank reference"
+    className="w-full border border-gray-200 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-agro-500"
+  />
+
+  <p className="text-xs text-gray-500 mt-1">
+    You can leave this blank if you do not have a reference yet.
+  </p>
+</div>
+        
           <textarea
             required
             value={deliveryAddress}

@@ -13,7 +13,7 @@ import {
 
 const router = express.Router();
 
-router.use(authenticate, authorize("buyer"));
+router.use(authenticate, authorize("buyer", "farmer"));
 
 router.post("/", createPayment);
 router.get("/", getMyPayments);
